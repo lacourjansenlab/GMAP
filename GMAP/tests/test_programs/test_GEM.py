@@ -10,13 +10,6 @@ import GMAP.src.tools.cmd_interface as GM_ci
 import GMAP.src.tools.coding_tools as GM_ct
 import GMAP.src.programs.GEM as GEM
 
-class MockTimer():
-    def __init__(self,frame_update,start_loop=0):
-        self.times = {"FrameUpdate": frame_update, "StartLoop": start_loop}
-
-    def get_time(self,msg):
-        return self.times[msg]
-
 framenum = 5
 test_data = [
     (5,5,2,3,1,False),
@@ -35,7 +28,13 @@ def test_early_stop(
     time_limit,
     expected):
 
-    monkeypatch.setattr(GEM.GM_pt.Printer,"timer", MockTimer(frame_update=frame_update))
+    times = {"FrameUpdate": frame_update, "StartLoop": 0}
+
+    timer = GM_ct.CustomClass(**{
+        "get_time": lambda msg: times[msg]
+    })
+
+    monkeypatch.setattr(GEM.GM_pt.Printer,"timer", timer)
     run_pars = GM_ct.CustomClass(**{
         "start_frame": start_frame,
         "batch_size": batch_size,
