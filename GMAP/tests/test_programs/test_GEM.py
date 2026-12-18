@@ -17,45 +17,33 @@ class MockTimer():
     def get_time(self,msg):
         return self.times[msg]
 
+framenum = 5
+test_data = [
+    (5,5,2,3,1,False),
+    (5,2,2,3,1,False),
+    (5,3,2,3,1,False),
+    (5,3,2,5,0,True)
+]
 
-def test_early_stop(monkeypatch):
-    framenum = 5
+@pytest.mark.parametrize("framenum,start_frame,batch_size,frame_update,time_limit,expected", test_data)
+def test_early_stop(
+    monkeypatch,
+    framenum,
+    start_frame,
+    batch_size,
+    frame_update,
+    time_limit,
+    expected):
+
+    monkeypatch.setattr(GEM.GM_pt.Printer,"timer", MockTimer(frame_update=frame_update))
     run_pars = GM_ct.CustomClass(**{
-        "start_frame": framenum
+        "start_frame": start_frame,
+        "batch_size": batch_size,
+        "time_limit": time_limit
     })
 
     output = GEM.early_stop(framenum, run_pars)
-    assert output is False
-
-    batch_size = 2
-
-    run_pars = GM_ct.CustomClass(**{
-            "start_frame": batch_size,
-            "batch_size": batch_size
-        })
-
-    output = GEM.early_stop(framenum, run_pars)
-    assert output is False
-
-    monkeypatch.setattr(GEM.GM_pt.Printer,"timer", MockTimer(frame_update=3))
-    run_pars = GM_ct.CustomClass(**{
-                "start_frame": framenum - batch_size,
-                "batch_size": batch_size,
-                "time_limit": 1
-            })
-
-    output = GEM.early_stop(framenum, run_pars)
-    assert output is False
-
-    monkeypatch.setattr(GEM.GM_pt.Printer,"timer", MockTimer(frame_update=5))
-    run_pars = GM_ct.CustomClass(**{
-                "start_frame": framenum - batch_size,
-                "batch_size": batch_size,
-                "time_limit": 0
-            })
-
-    output = GEM.early_stop(framenum, run_pars)
-    assert output is True
+    assert output is expected
 
 # Now, we also test whether the program can actually run.
 @pytest.mark.nofiles
