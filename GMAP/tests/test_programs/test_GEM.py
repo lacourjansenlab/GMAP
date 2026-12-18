@@ -7,7 +7,55 @@ import pytest
 
 # local imports
 import GMAP.src.tools.cmd_interface as GM_ci
+import GMAP.src.tools.coding_tools as GM_ct
+import GMAP.src.programs.GEM as GEM
 
+class MockTimer():
+    def __init__(self,frame_update,start_loop=0):
+        self.times = {"FrameUpdate": frame_update, "StartLoop": start_loop}
+
+    def get_time(self,msg):
+        return self.times[msg]
+
+
+def test_early_stop(monkeypatch):
+    framenum = 5
+    run_pars = GM_ct.CustomClass(**{
+        "start_frame": framenum
+    })
+
+    output = GEM.early_stop(framenum, run_pars)
+    assert output is False
+
+    batch_size = 2
+
+    run_pars = GM_ct.CustomClass(**{
+            "start_frame": batch_size,
+            "batch_size": batch_size
+        })
+
+    output = GEM.early_stop(framenum, run_pars)
+    assert output is False
+
+    monkeypatch.setattr(GEM.GM_pt.Printer,"timer", MockTimer(frame_update=3))
+    run_pars = GM_ct.CustomClass(**{
+                "start_frame": framenum - batch_size,
+                "batch_size": batch_size,
+                "time_limit": 1
+            })
+
+    output = GEM.early_stop(framenum, run_pars)
+    assert output is False
+
+    monkeypatch.setattr(GEM.GM_pt.Printer,"timer", MockTimer(frame_update=5))
+    run_pars = GM_ct.CustomClass(**{
+                "start_frame": framenum - batch_size,
+                "batch_size": batch_size,
+                "time_limit": 0
+            })
+
+    output = GEM.early_stop(framenum, run_pars)
+    assert output is True
 
 # Now, we also test whether the program can actually run.
 @pytest.mark.nofiles
